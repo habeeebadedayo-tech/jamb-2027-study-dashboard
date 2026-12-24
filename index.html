@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A free JAMB UTME study dashboard with subject topics, key points, short notes and progress tracking.">
+<meta name="theme-color" content="#0b6e4f">
+<title>JAMB 2027 Study Dashboard</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--bg:#f3f6f2;--surface:#fff;--ink:#17211b;--mute:#586860;--line:#d5ddd6;--green:#0b6e4f;--soft:#dcefe6;--mark:#f2c230;--markink:#3d3000;--warn:#b3261e}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101712;--surface:#18221b;--ink:#e9f0ea;--mute:#9db0a4;--line:#2c3a30;--green:#48c596;--soft:#1d3a2d;--warn:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,p{margin-top:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.top{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.15;margin:0}
+.top p{margin:5px 0 0;color:var(--mute)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab,.btn{border:1px solid var(--line);border-radius:8px;padding:8px 14px;background:var(--surface);font-weight:650}
+.tab[aria-pressed=true],.btn{background:var(--green);border-color:var(--green);color:#fff}
+.btn.alt{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.btn.mk{background:var(--mark);border-color:var(--mark);color:var(--markink)}
+.app{display:grid;grid-template-columns:275px minmax(0,1fr);gap:24px;padding:24px;max-width:1240px;margin:0 auto}
+.side{display:flex;flex-direction:column;gap:5px;align-self:start}
+.deptbar,.panel,.topic{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.deptbar{padding:14px;margin-bottom:8px}
+.deptbar b{font-size:1.5rem}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;width:0;background:var(--green)}
+.sub{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;background:transparent;border:1.5px solid transparent;border-radius:8px;padding:10px 12px}
+.sub:hover,.sub[aria-current=true]{background:var(--surface)}
+.sub[aria-current=true]{border-color:var(--green);font-weight:650}
+.sub small,.stats,.hint{color:var(--mute)}
+.sub small{white-space:nowrap}
+.addsub{display:flex;gap:6px;margin-top:10px}
+input,textarea{background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:76px}
+.addsub input{min-width:0}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.head h2{font-size:1.8rem;line-height:1.15;margin:0}
+.stats{font-size:.93rem}
+.panel{padding:16px;margin-bottom:16px}
+.panel h3{font-size:1.05rem;margin-bottom:10px}
+.formgrid{display:grid;gap:8px}
+.formgrid label{font-weight:600;font-size:.9rem}
+.source{border-left:4px solid var(--mark);padding:10px 12px;background:var(--surface);border-radius:4px 8px 8px 4px;color:var(--mute);font-size:.9rem;margin:0 0 16px}
+a{color:var(--green)}
+.list{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+.topic{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 14px;border-left:5px solid var(--line)}
+.topic.s1{border-left-color:var(--mark)}.topic.s2{border-left-color:var(--green)}
+.status{border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:4px 10px;font-size:.8rem;font-weight:650;white-space:nowrap}
+.s1 .status{background:var(--mark);border-color:var(--mark);color:var(--markink)}
+.s2 .status{background:var(--green);border-color:var(--green);color:#fff}
+.topic h3{font-size:1rem;margin:2px 0 6px}
+.topic .label{font-size:.82rem;font-weight:700;color:var(--ink);margin:8px 0 3px}
+.topic ul{padding-left:20px;margin:2px 0;color:var(--mute)}
+.topic p.note{color:var(--mute);margin:2px 0 0}
+.actions{display:flex;gap:4px}
+.icon{background:none;border:0;color:var(--mute);padding:4px 7px;border-radius:6px}
+.icon:hover{background:var(--bg);color:var(--ink)}
+.icon.del{color:var(--warn)}
+.empty{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;color:var(--mute)}
+.editform{grid-column:1/-1;display:grid;gap:8px}
+.editform label{font-weight:600;font-size:.9rem}
+.editform .formactions{display:flex;gap:8px;flex-wrap:wrap}
+.backup textarea{min-height:120px}
+.foot{max-width:1240px;margin:0 auto;padding:0 24px 24px;color:var(--mute);font-size:.85rem}
+@media(max-width:820px){.app{grid-template-columns:1fr;padding:16px}.side{flex-direction:row;flex-wrap:wrap}.deptbar{width:100%}.sub{border-color:var(--line)}.addsub{width:100%}.topic{grid-template-columns:1fr auto}.topic .status{grid-column:1;justify-self:start}.topic .body{grid-column:1/-1;grid-row:2}.topic .actions{grid-column:2;grid-row:1}.foot{padding:0 16px 20px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>JAMB 2027 Study Dashboard</h1><p>Pick your department, open a subject, and track your preparation.</p></div>
+  <div class="tabs" id="tabs" role="group" aria-label="Department"></div>
+</header>
+<div class="app">
+  <nav class="side" id="side" aria-label="Subjects"></nav>
+  <main id="main"></main>
+</div>
+<footer class="foot">Study guide only, not an official JAMB syllabus. Confirm the 2027 syllabus and prescribed texts on <a href="https://ibass.jamb.gov.ng/" target="_blank" rel="noopener noreferrer">JAMB IBASS</a> when available. See also the <a href="https://www.jamb.gov.ng/" target="_blank" rel="noopener noreferrer">JAMB website</a>.</footer>
+<script>
+const DEPTS={science:'Science',commercial:'Commercial',art:'Arts'};
+const DEPT_IDS=Object.keys(DEPTS);
+const SUBJECTS=[
+  ['eng','Use of English',DEPT_IDS],
+  ['math','Mathematics',['science','commercial']],
+  ['phy','Physics',['science']],['chem','Chemistry',['science']],['bio','Biology',['science']],['agric','Agricultural Science',['science']],
+  ['geo','Geography',['science','art']],
+  ['econ','Economics',['commercial']],['comm','Commerce',['commercial']],['acc','Principles of Accounts',['commercial']],
+  ['gov','Government',['commercial','art']],
+  ['lit','Literature in English',['art']],['crs','Christian Religious Studies',['art']],['irs','Islamic Studies',['art']],['hist','History',['art']],
+  ['yor','Yoruba',['art']]
+];
+const STATUS=['Not started','Studying','Mastered'];
+const SEED={
+eng:[
+['Comprehension','Main idea; inference; tone; vocabulary in context','Read for the writer\'s meaning, not just matching words in a passage.'],
+['Summary writing','Identify main points; remove examples and repetition; use concise own wording','Practise selecting only points that answer the question and stay within the stated length.'],
+['Lexis and structure','Synonyms; antonyms; idioms; phrasal verbs; collocations','The surrounding sentence usually helps determine the intended meaning of a word or phrase.'],
+['Grammar and concord','Tenses; subject-verb agreement; clauses; parts of speech; sentence patterns','Check the grammatical relationship between the subject and verb, especially with intervening phrases.'],
+['Sentence interpretation','Meaning; emphasis; implication; paraphrase','Choose the option that preserves the complete meaning of the original sentence.'],
+['Oral English','Vowel and consonant sounds; syllables; stress; rhyme; intonation','Practise identifying sounds and word stress by pronunciation, not spelling alone.'],
+['Punctuation and spelling','Commas; apostrophes; quotation marks; commonly confused spellings','Punctuation can change sentence meaning; review common homophones and apostrophe use.'],
+['Figures of speech','Simile; metaphor; irony; hyperbole; personification','Name the device and explain its effect in context rather than relying on keywords alone.'],
+['Register and style','Formal and informal language; audience; purpose; setting','The appropriate expression depends on who is speaking and the communication situation.'],
+['Prescribed prose and drama','Plot; characters; setting; themes; language; prescribed titles','Check the official 2027 JAMB list for exact prescribed texts; titles may change between years.']
+],
+math:[
+['Number bases','Place value; conversion; arithmetic in other bases','Use place values for conversion and verify calculations in the requested base.'],
+['Fractions, ratio and percentages','Proportion; rates; profit and loss; simple and compound interest','Write the relationship as a fraction or ratio before substituting values.'],
+['Indices, logarithms and surds','Laws of indices; log laws; simplifying surds; rationalising denominators','Apply the relevant law before calculating, and check restrictions on logarithm arguments.'],
+['Sets and Venn diagrams','Union; intersection; complement; subsets; word problems','Translate each set relationship into a diagram and avoid double-counting overlaps.'],
+['Sequences and series','Arithmetic and geometric progressions; nth term; sums','Identify the common difference or ratio before selecting a term or sum formula.'],
+['Algebra and equations','Factorisation; linear and quadratic equations; simultaneous equations','Substitute solutions back into the original equation to check them.'],
+['Variation and inequalities','Direct; inverse; joint and partial variation; number-line solutions','Use a known pair of values to find the constant of variation, then apply it consistently.'],
+['Coordinate geometry','Gradient; midpoint; distance; straight-line and circle equations','Sketch or identify key coordinates before using the gradient and distance formulae.'],
+['Trigonometry and bearings','Sine; cosine; tangent; sine and cosine rules; angles of elevation','Draw and label a diagram; use the correct angle convention for bearings.'],
+['Mensuration and circle geometry','Area; volume; arcs; sectors; chords; tangents; cyclic quadrilaterals','Track units carefully and distinguish radius, diameter, arc length and sector area.'],
+['Calculus','Differentiation; gradients; stationary points; basic integration; area','Differentiation gives gradient; integration reverses it and can find area under a curve.'],
+['Statistics and probability','Mean; median; mode; charts; spread; sample spaces; simple events','List outcomes systematically and use a consistent method for grouped-data questions.']
+],
+phy:[
+['Measurements and units','SI base and derived units; dimensions; significant figures; uncertainty','Convert to SI units before substituting values and report precision as requested.'],
+['Scalars, vectors and equilibrium','Vector addition; resolution; resultant; balanced forces','Resolve vectors into perpendicular components to simplify force and motion problems.'],
+['Motion','Displacement; velocity; acceleration; motion graphs; projectile motion','The gradient and area of a motion graph each represent different physical quantities.'],
+['Newton\'s laws and momentum','Force; inertia; impulse; momentum; conservation of momentum','For collisions, define the system and direction before applying momentum conservation.'],
+['Work, energy and power','Work; kinetic and potential energy; efficiency; conservation','Energy is conserved overall; efficiency compares useful output with total input.'],
+['Fluids and pressure','Pressure; density; upthrust; flotation; continuity and Bernoulli ideas','Pressure in a liquid depends on depth and density, not the container shape.'],
+['Heat and gas laws','Expansion; specific heat; latent heat; heat transfer; Boyle and Charles laws','Convert temperature to kelvin when using gas laws and keep pressure or volume conditions clear.'],
+['Waves and sound','Frequency; wavelength; speed; reflection; resonance; echoes','Use v=fλ and distinguish wave speed from particle vibration.'],
+['Light and optics','Reflection; refraction; lenses; mirrors; dispersion; optical instruments','Ray diagrams help determine image position, nature and magnification.'],
+['Electricity and magnetism','Ohm\'s law; circuits; resistance; power; fields; induction; transformers','Use circuit rules and energy relations; transformer action requires changing magnetic flux.'],
+['Atomic and nuclear physics','Radioactivity; half-life; fission; fusion; photoelectric effect','Half-life describes decay statistically; distinguish nuclear reactions from chemical changes.']
+],
+chem:[
+['Separation of mixtures','Filtration; distillation; chromatography; crystallisation; decantation','Choose a method based on differences in particle size, boiling point or solubility.'],
+['Atomic structure and periodicity','Protons; neutrons; electrons; isotopes; electron arrangement; periodic trends','Atomic number identifies the element; isotopes differ in neutron number.'],
+['Chemical bonding','Ionic; covalent; metallic; intermolecular forces; structure-property links','Relate bonding and structure to melting point, conductivity and solubility.'],
+['Mole concept and stoichiometry','Relative masses; Avogadro constant; formulae; balanced equations; limiting reactant','Balance the equation first, then use mole ratios rather than comparing masses directly.'],
+['Acids, bases and salts','pH; indicators; neutralisation; titration; salt preparation','A balanced neutralisation equation links acid and base quantities in titration calculations.'],
+['Rates and equilibrium','Collision theory; catalysts; concentration; temperature; Le Chatelier principle','A catalyst changes the rate of reaching equilibrium, not the equilibrium position.'],
+['Redox and electrochemistry','Oxidation numbers; electron transfer; electrolysis; cells; Faraday ideas','Track electron loss and gain to identify oxidation and reduction.'],
+['Non-metals and their compounds','Hydrogen; oxygen; nitrogen; sulphur; halogens; laboratory preparation','Learn characteristic reactions, tests, uses and environmental effects of key compounds.'],
+['Metals and extraction','Reactivity series; sodium; calcium; aluminium; iron; corrosion','Extraction method depends on reactivity and the stability of the metal compound.'],
+['Organic chemistry','Hydrocarbons; functional groups; isomerism; reactions; polymers; soaps','Recognise functional groups and use homologous-series patterns to predict properties.'],
+['Water, solubility and environment','Hardness; solubility curves; water treatment; pollution; fuels','Connect chemical properties with water purification and the effects of pollutants.']
+],
+bio:[
+['Cell biology','Cell structures; organelles; diffusion; osmosis; mitosis and meiosis','Relate each organelle to its function and compare plant and animal cells.'],
+['Classification and diversity','Characteristics of life; taxonomic groups; plants; animals; microorganisms','Use shared characteristics to classify organisms and compare major groups.'],
+['Nutrition and digestion','Photosynthesis; mineral needs; food classes; enzymes; human digestion','Enzymes act on specific substrates and their activity changes with temperature and pH.'],
+['Respiration and gas exchange','Aerobic and anaerobic respiration; breathing surfaces; gaseous exchange','Respiration releases energy in cells; distinguish it from breathing or ventilation.'],
+['Transport in plants and animals','Blood; heart; circulation; xylem; phloem; transpiration','Compare mass flow in plants with circulation in animals and identify transport tissues.'],
+['Excretion and homeostasis','Kidney; skin; liver; osmoregulation; temperature and glucose control','Homeostasis keeps internal conditions within suitable ranges using feedback.'],
+['Coordination and support','Nervous system; sense organs; hormones; skeleton; muscles; joints','Nerves provide rapid signals; hormones generally act through chemical messages.'],
+['Reproduction and development','Human reproductive systems; fertilisation; pregnancy; plant pollination and germination','Compare sexual and asexual reproduction and follow stages from fertilisation onward.'],
+['Genetics and evolution','DNA; genes; inheritance; variation; mutation; natural selection','Separate genotype from phenotype and explain how inherited variation can affect survival.'],
+['Ecology and conservation','Ecosystems; food webs; nutrient cycles; population; pollution; conservation','Trace energy through food chains and distinguish energy flow from nutrient recycling.'],
+['Disease and immunity','Pathogens; transmission; prevention; immune response; vectors','Prevention may interrupt transmission, while immunity depends on the body\'s response.']
+],
+agric:[
+['Agricultural ecology','Soil; climate; water; ecological factors; farm environment','Crop and livestock performance depends on interacting environmental conditions.'],
+['Soil formation and properties','Soil profile; texture; structure; pH; fertility; erosion','Soil properties influence drainage, aeration and the nutrients available to crops.'],
+['Farm tools, machinery and safety','Hand tools; tractors; maintenance; safe operation','Match implements to farm operations and observe safe use and maintenance practices.'],
+['Crop production and improvement','Land preparation; planting; propagation; pests; diseases; harvesting','Know the production sequence and select suitable methods for the crop and climate.'],
+['Livestock production','Breeds; housing; feeding; reproduction; health; products','Good husbandry combines suitable nutrition, housing, breeding and disease control.'],
+['Farm management and economics','Farm records; budgeting; costs; returns; marketing; cooperatives','Records help farmers plan input use, calculate profit and make informed decisions.'],
+['Agricultural extension and policy','Extension methods; research; credit; land tenure; government support','Extension connects research findings with practical farm decisions and communities.'],
+['Fisheries, forestry and conservation','Aquaculture; fish preservation; forest resources; wildlife; sustainable use','Sustainable management balances production with renewal and habitat protection.']
+],
+geo:[
+['Map reading and scale','Direction; distance; bearings; grid references; map symbols; scale','Use the map scale to convert measured distance and read symbols from the key.'],
+['Relief and landforms','Weathering; erosion; rivers; coasts; mass movement; landform processes','Explain landforms by linking process, materials and time rather than memorising names alone.'],
+['Weather and climate','Atmosphere; temperature; rainfall; pressure; winds; climate graphs','Differentiate daily weather from long-term climate patterns and interpret climate charts.'],
+['Physical geography of Nigeria','Relief; drainage; climate regions; vegetation; soils','Relate vegetation and water systems to regional differences in rainfall and relief.'],
+['Population and settlement','Distribution; density; migration; growth; urbanisation; settlement patterns','Use population measures carefully and distinguish causes from effects of migration.'],
+['Economic activities and resources','Agriculture; mining; manufacturing; trade; energy; transport','Assess how resources, accessibility and market demand shape economic activity.'],
+['Regional geography of Africa and the world','Regions; resources; climate; population; trade; development','Compare regions using consistent physical and human geography criteria.'],
+['Environmental issues and fieldwork','Erosion; desertification; flooding; pollution; observation; data presentation','Fieldwork questions need clear sampling, careful records and evidence-based conclusions.']
+],
+econ:[
+['Scarcity, choice and opportunity cost','Wants; resources; choice; scale of preference; production possibility curve','Opportunity cost is the next best alternative given up when a choice is made.'],
+['Demand, supply and elasticity','Demand schedules; supply; shifts; equilibrium; price elasticity','Distinguish movement along a curve from a shift caused by a non-price factor.'],
+['Production, costs and revenue','Factors; specialisation; productivity; fixed and variable costs; marginal concepts','In the short run some inputs are fixed, affecting how output and costs change.'],
+['Market structures and price determination','Competition; monopoly; oligopoly; market power; price','Compare market structures by number of firms, product differences and barriers to entry.'],
+['National income and circular flow','GDP; GNP; income methods; expenditure; circular flow','Avoid double counting and understand the limits of national income as a welfare measure.'],
+['Money, banking and inflation','Functions of money; commercial and central banks; inflation; monetary policy','Inflation is a sustained rise in the general price level, not a rise in one item alone.'],
+['Public finance and taxation','Government revenue; tax types; expenditure; budgets; public debt','Consider equity, efficiency and revenue when comparing tax policies.'],
+['Labour, population and unemployment','Labour force; wages; migration; population growth; unemployment types','Identify whether unemployment is frictional, structural, seasonal or cyclical.'],
+['International trade and development','Specialisation; exchange rates; balance of payments; development indicators','Trade can create gains, but terms of trade and external balances also matter.'],
+['Nigerian economy and sectors','Agriculture; industry; petroleum; infrastructure; diversification','Use examples of Nigeria\'s sectors to explain structural change and development challenges.']
+],
+comm:[
+['Commerce and occupation','Scope of commerce; trade; industry; direct and indirect services','Commerce links production and consumption through trade and aids to trade.'],
+['Forms of business ownership','Sole proprietorship; partnership; companies; cooperatives; public enterprises','Compare ownership types by liability, capital, control and continuity.'],
+['Home and foreign trade','Wholesale; retail; import; export; entrepot; balance of trade','Follow goods from producer to consumer and distinguish trade balance from payments balance.'],
+['Trade documents and customs','Invoices; orders; bills of lading; insurance documents; customs procedures','Documents provide evidence of a transaction and clarify obligations in shipment.'],
+['Banking and financial institutions','Commercial banks; central bank; microfinance; mortgages; payment services','Know the core services offered and how monetary authorities differ from commercial banks.'],
+['Insurance and risk','Insurable interest; utmost good faith; indemnity; contribution; subrogation','Insurance transfers specified financial risks under agreed policy terms.'],
+['Transport, communication and warehousing','Modes; logistics; storage; inventory; information exchange','Reliable transport and warehousing connect markets and reduce delays or losses.'],
+['Advertising, marketing and consumer protection','Promotion; market research; consumer rights; product standards; NAFDAC and SON','Differentiate promotion tools and learn the roles of relevant Nigerian regulators.'],
+['Stock exchange and international organisations','Shares; bonds; capital market; chambers of commerce; ECOWAS; WTO','Capital markets connect investors and issuers; international bodies support cooperation.']
+],
+acc:[
+['Accounting principles and equation','Users; concepts; assets; liabilities; capital; accounting equation','Every transaction affects the accounting equation while keeping it balanced.'],
+['Source documents and books of original entry','Invoices; receipts; vouchers; credit notes; journals','Source documents provide the evidence used to record transactions accurately.'],
+['Double entry and ledger accounts','Debit and credit; journals; posting; balancing accounts','Each transaction has equal debit and credit entries in different accounts.'],
+['Cash book, petty cash and bank reconciliation','Cash discounts; imprest; bank statement; outstanding items','Reconcile timing differences and errors rather than forcing the balances to agree.'],
+['Trial balance, errors and suspense','Trial balance; types of error; correction entries; suspense account','A balanced trial balance does not prove that every transaction was recorded correctly.'],
+['Adjustments and depreciation','Accruals; prepayments; bad debts; provision; depreciation methods','Apply the matching principle so income and expenses fall in the correct period.'],
+['Final accounts and manufacturing accounts','Trading account; profit and loss; balance sheet; prime cost; overhead','Classify costs and adjustments before calculating profit and financial position.'],
+['Partnership and company accounts','Appropriation; capital accounts; shares; debentures; dividends','Follow the relevant agreement or company rules when allocating profit and capital.'],
+['Control accounts and incomplete records','Receivables; payables; statements of affairs; single entry','Control accounts summarise ledger balances and can help locate discrepancies.'],
+['Ratio analysis and not-for-profit accounts','Liquidity; profitability; efficiency; receipts and payments; income and expenditure','Ratios are most useful when compared over time or against a meaningful benchmark.']
+],
+gov:[
+['Basic political concepts and legitimacy','Power; authority; sovereignty; legitimacy; state; nation','Legitimacy is accepted authority and helps explain why governments secure compliance.'],
+['Forms and systems of government','Democracy; monarchy; republic; unitary; federal; presidential; parliamentary','Separate the structure of a state from the way executive power is organised.'],
+['Constitution, rule of law and separation of powers','Sources; types; constitutionalism; checks and balances; rights','Constitutional rules limit power and define the relationship among public institutions.'],
+['Arms of government and public administration','Legislature; executive; judiciary; civil service; public corporations','Understand each branch\'s functions and how oversight can prevent abuse of power.'],
+['Elections, parties and pressure groups','Electoral systems; party systems; campaigns; representation; lobbying','Pressure groups seek to influence policy, while parties compete to form government.'],
+['Citizenship, rights and civil society','Citizenship; duties; human rights; civic participation; NGOs','Rights and duties support participation and accountability in public life.'],
+['Nigerian government and constitutional development','Pre-colonial systems; colonial rule; constitutions; federalism; revenue allocation','Compare constitutional changes by structure, representation and distribution of powers.'],
+['Nationalism, military rule and foreign policy','Independence movements; military governments; transition; foreign relations','Link historical events to changes in political institutions and national policy.'],
+['International organisations and regional bodies','UN; AU; ECOWAS; Commonwealth; OPEC','Study each body\'s purpose, membership, organs and Nigeria\'s role.']
+],
+lit:[
+['Literary genres and terminology','Prose; drama; poetry; plot; setting; character; theme; tone','Use literary terms precisely and connect each feature to its effect on a work.'],
+['Prose analysis','Narrative voice; plot structure; setting; characterisation; themes','Support interpretations with events and language from the prescribed text.'],
+['Drama analysis','Acts; scenes; dialogue; stage directions; soliloquy; tragedy and comedy','Dramatic meaning is conveyed through dialogue, action and performance choices.'],
+['Poetry analysis','Imagery; rhythm; rhyme; diction; tone; persona; stanza','Read for both literal sense and the effects created by sound and imagery.'],
+['African prose and drama texts','Context; plot; characters; themes; style; prescribed titles','Use the official JAMB 2027 list for exact African texts and editions.'],
+['African and non-African poetry','Speaker; structure; imagery; form; theme; prescribed poems','Distinguish the poet from the speaker and interpret details in the poem\'s context.'],
+['Unseen literary appreciation','Close reading; evidence; structure; mood; language effects','Base answers on the passage provided; avoid unsupported assumptions.']
+],
+crs:[
+['The Bible and selected books','Structure; genres; historical context; key passages','Identify the context and central message of a passage before interpreting it.'],
+['Creation, covenant and the prophets','Creation; patriarchs; covenant; Moses; prophetic messages','Relate key events to covenant, obedience, justice and the development of Israel.'],
+['Life and teachings of Jesus','Birth; ministry; parables; miracles; death; resurrection','Know the setting and message of major teachings and events in the Gospels.'],
+['Early church and Christian mission','Pentecost; apostles; church growth; Paul; missionary journeys','Connect early church events with leadership, teaching and the spread of Christianity.'],
+['Christian morals and social responsibilities','Love; forgiveness; justice; stewardship; family and civic conduct','Apply moral teachings to practical relationships and social responsibilities.']
+],
+irs:[
+['The Qur\'an and selected passages','Revelation; compilation; themes; interpretation of selected suras','Study the prescribed passages and their context using the official syllabus list.'],
+['Hadith and Sunnah','Meaning; collection; classification; authority; selected hadith','Distinguish the Qur\'an from Hadith and learn the lesson of each prescribed report.'],
+['Tawhid and articles of faith','Oneness of Allah; angels; revealed books; prophets; afterlife; destiny','Relate articles of faith to Islamic belief and conduct.'],
+['Pillars of Islam and worship','Shahada; Salat; Zakat; Sawm; Hajj; purification','Know the purpose, conditions and social significance of each pillar.'],
+['Prophets and the Seerah','Prophets; life of Muhammad; Hijrah; Madinah community; leadership','Place major events in sequence and understand their significance for the Muslim community.'],
+['Caliphate, family law and ethics','Rightly Guided Caliphs; marriage; inheritance; justice; trade; morals','Review prescribed rulings and ethical principles using reliable syllabus materials.'],
+['Islam in Nigeria','Spread of Islam; Sokoto Caliphate; scholars; institutions','Connect key people and movements with regional history and Islamic scholarship.']
+],
+hist:[
+['Pre-colonial Nigerian societies','Hausa-Fulani; Yoruba; Igbo; Kanem-Borno; political and economic systems','Compare the varied institutions and leadership systems of pre-colonial societies.'],
+['Early states and trans-Saharan links','Trade routes; Kanem-Borno; Hausa states; Islam; diplomacy','Trade and religious networks influenced state development and cultural exchange.'],
+['European contact and the trans-Atlantic trade','Exploration; trade; abolition; missionary activity; coastal relations','Trace changing economic and political relationships over time.'],
+['Colonial rule and Nigerian nationalism','Conquest; administration; indirect rule; resistance; nationalist movements','Explain how colonial policies and local responses shaped the route to independence.'],
+['Nigeria from independence to the present','First Republic; civil war; military rule; return to civilian government','Use timelines to connect major political transitions and their causes and effects.'],
+['African history and decolonisation','Partition; resistance; independence movements; regional cooperation','Compare the different paths African countries followed to independence.'],
+['World history and international relations','Industrial change; world wars; United Nations; Cold War','Link major events to their political, social and economic consequences.']
+],
+yor:[
+['Ohun ati silebu','Yoruba vowels and consonants; syllables; tones; tone marks','Tone can change a word\'s meaning; practise marking and reading tones correctly.'],
+['Oro ati gbolohun','Word classes; sentence parts; word order; agreement','Identify each word\'s role and how it contributes to the meaning of the sentence.'],
+['Aroko ati ilo ede','Letter writing; essay structure; register; punctuation','Choose a suitable register and organise writing with a clear opening and conclusion.'],
+['Owe ati oro asayan','Proverbs; idioms; figurative meaning; context','Interpret expressions in context rather than translating each word literally.'],
+['Litireso alohun ati apileko','Oral poetry; folktales; proverbs; prescribed written texts','Know the form, purpose and performance features of oral literature; confirm current set texts.'],
+['Asa ati ise Yoruba','Naming; marriage; burial; chieftaincy; festivals; beliefs','Describe customs respectfully and distinguish cultural practice from regional variation.']
+]
+};
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function seeded(code){return (SEED[code]||[]).map((r,i)=>({id:`seed-${code}-${i}`,title:r[0],keyPoints:r[1].split(';').map(x=>x.trim()).filter(Boolean),note:r[2],status:0}))}
+let state={dept:'science',subject:'eng',topics:Object.fromEntries(SUBJECTS.map(s=>[s[0],seeded(s[0])])),custom:[],theme:'light',editId:null,deleteId:null};
+try{const saved=JSON.parse(localStorage.getItem('jamb27')||'null');if(saved&&typeof saved==='object'){state={...state,...saved,editId:null,deleteId:null};state.topics=state.topics||{};state.custom=Array.isArray(state.custom)?state.custom:[];for(const s of SUBJECTS)if(!Array.isArray(state.topics[s[0]]))state.topics[s[0]]=seeded(s[0])}}catch{}
+function save(){try{localStorage.setItem('jamb27',JSON.stringify({...state,editId:null,deleteId:null}))}catch{showMessage('Your browser could not save this change. Export a backup to keep your data.');}}
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function available(){return SUBJECTS.concat(state.custom).filter(s=>Array.isArray(s[2])&&s[2].includes(state.dept))}
+function current(){const list=available();let subject=list.find(s=>s[0]===state.subject);if(!subject){subject=list[0];state.subject=subject[0]}return subject}
+function entries(id){if(!Array.isArray(state.topics[id]))state.topics[id]=[];return state.topics[id]}
+function counts(id){const a=entries(id);return{total:a.length,mastered:a.filter(t=>t.status===2).length,studying:a.filter(t=>t.status===1).length}}
+function showMessage(text){let el=document.getElementById('message');if(el){el.textContent=text;el.hidden=false}}
+function renderTopic(t,subjectId){
+ if(state.editId===t.id)return `<li class="topic s${t.status||0}"><form class="editform" data-subject="${esc(subjectId)}" data-id="${esc(t.id)}"><label>Topic title<input name="title" required value="${esc(t.title)}"></label><label>Key points (one per line)<textarea name="points">${esc((t.keyPoints||[]).join('\n'))}</textarea></label><label>Short note<textarea name="note">${esc(t.note||'')}</textarea></label><div class="formactions"><button class="btn" type="submit">Save changes</button><button class="btn alt" type="button" data-action="cancel">Cancel</button></div></form></li>`;
+ const points=Array.isArray(t.keyPoints)?t.keyPoints:[];
+ return `<li class="topic s${Number(t.status)||0}"><button class="status" data-action="cycle" data-id="${esc(t.id)}" aria-label="Status: ${STATUS[t.status]||STATUS[0]}. Click to change">${STATUS[t.status]||STATUS[0]}</button><div class="body"><h3>${esc(t.title)}</h3><div class="label">Key points</div><ul>${points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul><div class="label">Short note</div><p class="note">${esc(t.note||'Add a concise note to reinforce this topic.')}</p></div><div class="actions"><button class="icon" data-action="edit" data-id="${esc(t.id)}" aria-label="Edit ${esc(t.title)}">Edit</button><button class="icon del" data-action="delete" data-id="${esc(t.id)}" aria-label="Delete ${esc(t.title)}">${state.deleteId===t.id?'Sure?':'Delete'}</button></div></li>`;
+}
+function render(){
+ document.documentElement.dataset.theme=state.theme==='dark'?'dark':'light';
+ document.getElementById('tabs').innerHTML=DEPT_IDS.map(d=>`<button class="tab" data-dept="${d}" aria-pressed="${d===state.dept}">${DEPTS[d]}</button>`).join('');
+ const subs=available(),selected=current();let total=0,mastered=0;
+ for(const s of subs){const c=counts(s[0]);total+=c.total;mastered+=c.mastered}
+ const deptPct=total?Math.round(mastered/total*100):0;
+ document.getElementById('side').innerHTML=`<div class="deptbar"><div><b>${deptPct}%</b> of ${DEPTS[state.dept]} mastered</div><div class="bar"><i style="width:${deptPct}%"></i></div></div>${subs.map(s=>{const c=counts(s[0]);return `<button class="sub" data-sub="${esc(s[0])}" ${s[0]===selected[0]?'aria-current="true"':''}><span>${esc(s[1])}</span><small>${c.mastered}/${c.total}</small></button>`}).join('')}<div class="addsub"><input id="newsub" placeholder="Add a subject" aria-label="New subject name"><button class="btn alt" data-action="add-subject">Add</button></div>`;
+ const list=entries(selected[0]),c=counts(selected[0]),pct=c.total?Math.round(c.mastered/c.total*100):0;
+ document.getElementById('main').innerHTML=`<div class="head"><div><h2>${esc(selected[1])}</h2><div class="stats">${c.total} topics · ${c.mastered} mastered · ${c.studying} studying</div></div><div style="min-width:180px;flex:1;max-width:260px"><div class="stats">${pct}% complete</div><div class="bar"><i style="width:${pct}%"></i></div></div></div><p class="source">Use these syllabus-aligned prompts as a revision checklist. The official 2027 syllabus and Literature prescribed texts should be checked on <a href="https://ibass.jamb.gov.ng/" target="_blank" rel="noopener noreferrer">JAMB IBASS</a>.</p><section class="panel"><h3>Add a topic to ${esc(selected[1])}</h3><form class="formgrid" id="addform"><label>Topic title<input name="title" id="topic-title" required placeholder="e.g. Quadratic equations"></label><label>Key points (one per line)<textarea name="points" placeholder="Main definitions, rules, subtopics or formulas"></textarea></label><label>Short note<textarea name="note" placeholder="A concise explanation or study reminder"></textarea></label><div><button class="btn" type="submit">Add topic</button></div></form><details style="margin-top:12px"><summary>Paste several topics</summary><p class="hint">One topic per line: title | key point 1; key point 2 | short note. The last two fields are optional.</p><textarea id="bulk" aria-label="Bulk topics" placeholder="Quadratic equations | Factorisation; formula; discriminant | Check both roots in the original equation."></textarea><div style="margin-top:8px"><button class="btn mk" type="button" data-action="bulk">Add all</button></div></details><p id="message" class="hint" hidden role="status"></p></section>${list.length?`<ul class="list">${list.map(t=>renderTopic(t,selected[0])).join('')}</ul>`:`<div class="empty">No topics yet. Add your first topic above.</div>`}<section class="panel backup" style="margin-top:20px"><details><summary>Back up or move your data</summary><p class="hint">Export a backup before changing devices. Importing replaces the dashboard's current topics and custom subjects.</p><textarea id="backup" aria-label="Backup data"></textarea><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" type="button" data-action="export">Show my data</button><button class="btn" type="button" data-action="import">Load pasted data</button><button class="btn alt" type="button" data-action="theme">Switch to ${state.theme==='dark'?'light':'dark'} theme</button></div></details></section>`;
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button');if(!button)return;
+ if(button.dataset.dept){state.dept=button.dataset.dept;state.subject=available()[0][0];state.deleteId=null;save();render();return}
+ if(button.dataset.sub){state.subject=button.dataset.sub;state.deleteId=null;render();return}
+ const action=button.dataset.action;if(!action)return;
+ const subject=current()[0],items=entries(subject),topic=items.find(t=>t.id===button.dataset.id);
+ if(action==='cycle'&&topic)topic.status=((Number(topic.status)||0)+1)%STATUS.length;
+ else if(action==='edit'){state.editId=button.dataset.id;render();return}
+ else if(action==='cancel'){state.editId=null;render();return}
+ else if(action==='delete'&&topic){if(state.deleteId===topic.id){state.topics[subject]=items.filter(t=>t.id!==topic.id);state.deleteId=null}else{state.deleteId=topic.id;render();return}}
+ else if(action==='add-subject'){const input=document.getElementById('newsub'),name=input.value.trim();if(!name){input.focus();return}const id='custom-'+uid();state.custom.push([id,name,[state.dept]]);state.topics[id]=[];state.subject=id}
+ else if(action==='bulk'){const field=document.getElementById('bulk');for(const line of field.value.split(/\r?\n/)){const parts=line.split('|'),title=parts.shift().trim();if(title)items.push({id:uid(),title,keyPoints:(parts.shift()||'').split(';').map(x=>x.trim()).filter(Boolean),note:(parts.shift()||'').trim(),status:0})}}
+ else if(action==='export'){document.getElementById('backup').value=JSON.stringify({topics:state.topics,custom:state.custom},null,2);return}
+ else if(action==='import'){try{const data=JSON.parse(document.getElementById('backup').value);if(!data||typeof data.topics!=='object'||!data.topics)throw new Error('invalid backup');state.topics=data.topics;state.custom=Array.isArray(data.custom)?data.custom:[];state.editId=null;state.deleteId=null}catch{showMessage('That backup could not be read. Paste a complete dashboard backup and try again.');return}}
+ else if(action==='theme'){state.theme=state.theme==='dark'?'light':'dark'}
+ else return;
+ state.editId=null;state.deleteId=null;save();render();
+});
+document.addEventListener('submit',event=>{
+ const form=event.target;if(!(form instanceof HTMLFormElement))return;
+ event.preventDefault();
+ const data=new FormData(form),title=String(data.get('title')||'').trim();if(!title){form.querySelector('[name=title]').focus();return}
+ if(form.id==='addform'){entries(current()[0]).push({id:uid(),title,keyPoints:String(data.get('points')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),note:String(data.get('note')||'').trim(),status:0})}
+ else if(form.classList.contains('editform')){const list=entries(form.dataset.subject),item=list.find(t=>t.id===form.dataset.id);if(item){item.title=title;item.keyPoints=String(data.get('points')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);item.note=String(data.get('note')||'').trim()}}
+ else return;
+ state.editId=null;state.deleteId=null;save();render();
+});
+render();
+</script>
+</body>
+</html>
